@@ -1,8 +1,6 @@
 // docs/reference/quest-primitives.md#a-talk-with-a-full-pack
-import { isEdibleFood } from '../../../combat/food.js';
-import { Execution } from '../../../execution/Execution.js';
 import { Inventory } from '../../../inventory/Inventory.js';
-import { QuestFood } from '../food.js';
+import { eatForSlot } from './eatForSlot.js';
 
 // Why: Thormac, King Narnode, Lord Iorwerth, the smith of Death Plateau and a dozen others check `inv_freespace` and end the talk instead of giving, so the same talk with the same pack ends the same way every time.
 const NO_ROOM_LINE = new RegExp([
@@ -28,12 +26,9 @@ export async function eatAfterRefusal(said: readonly string[], npc: string, log:
     if (free >= MOST_ASKED || !said.some(wantsRoom)) {
         return;
     }
-    // Why: cabbages, onions, bread and cheese are quest items that carry Eat, so only the food chosen for the quests makes room.
-    const food = QuestFood.name;
-    const meal = food === null ? undefined : Inventory.items().find(item => isEdibleFood(item, food));
-    if (!meal || !(await meal.interact('Eat')) || !(await Execution.delayUntil(() => Inventory.free() > free, 3000))) {
-        log(`${npc} wants room in the pack (${free} free slots) and no food was eaten for it`);
+    if (!(await eatForSlot())) {
+        log(`${npc} wants room in the pack (${free} free slots) and no slot was freed`);
         return;
     }
-    log(`${npc} wants room in the pack: ate a ${meal.name ?? 'meal'} for a slot`);
+    log(`${npc} wants room in the pack: ate quest food for a slot`);
 }

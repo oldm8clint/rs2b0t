@@ -22,7 +22,8 @@ beforeEach(() => {
     eaten = [];
     food = QuestFood.name;
     QuestFood.name = 'Lobster';
-    const item = (name: string): InvItem => ({
+    const item = (name: string, slot: number): InvItem => ({
+        slot,
         id: 1, name, count: 1, noted: false, actions: () => ['Eat', 'Drop'],
         interact: async () => {
             eaten.push(name);

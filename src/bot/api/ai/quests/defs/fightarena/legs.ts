@@ -99,7 +99,6 @@ export async function wearKhazard(log: (m: string) => void): Promise<boolean> {
     return ok;
 }
 
-// Why: the barman takes the five coins and gives with a bare `inv_add`, so a full pack drops the brew on the floor, and the disguise has just pushed the combat kit into the pack.
 // Why: the coins that went read as progress, so the watchdog lets the bot order again until the purse is empty.
 
 /** Eats one meal when the pack has no slot for the brew. */

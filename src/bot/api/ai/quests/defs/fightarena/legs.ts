@@ -12,6 +12,7 @@ import { Traversal } from '../../../../walking/Traversal.js';
 import { ChatDialog } from '../../../../ui/dialogue/ChatDialog.js';
 import { ITEMS_BY_ID } from '../../../../../data/itemIndex.js';
 import type Tile from '../../../../../geometry/Tile.js';
+import { eatForSlot } from '../../exec/eatForSlot.js';
 import { driveDialog } from '../../exec/primitives.js';
 import { findSceneTarget } from '../../exec/prompts.js';
 import { FA_LOC, FA_OBJ, FA_TILE, pocketOf, type FaPocket } from './areas.js';
@@ -106,13 +107,9 @@ export async function roomForBrew(log: (m: string) => void): Promise<boolean> {
     if (Inventory.free() > 0 || held(FA_OBJ.BREW)) {
         return true;
     }
-    const food = Inventory.items().find(item => item.actions().includes('Eat'));
-    if (!food || !(await food.interact('Eat')) || !(await Execution.delayUntil(() => Inventory.free() > 0, 3000))) {
-        log('the pack is full and nothing was eaten for a slot; the Khali brew would land on the floor');
-        return false;
-    }
-    log(`ate a ${food.name ?? 'meal'} to make room for the Khali brew`);
-    return true;
+    if (await eatForSlot()) return true;
+    log('the pack is full and the Khali brew would land on the floor');
+    return false;
 }
 
 /** Refusals are silent, `Equipment.equip` returns a bare false, so a re-picked item burns the run. */

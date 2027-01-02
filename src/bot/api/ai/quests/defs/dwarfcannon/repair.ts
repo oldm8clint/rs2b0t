@@ -73,7 +73,6 @@ export async function fixOne(entry: { id: number; at: Tile }, log: (m: string) =
             return false;
         }
         const rolled = (): boolean => GameMessages.sawSince(mark, RAILING_DONE) || GameMessages.sawSince(mark, RAILING_FAILED);
-        // Why: a click the server dropped says nothing at all, so it is made again after a moment and not after the whole search's budget.
         if (remaining() > 0 && await Execution.delayUntil(() => rolled() || GameMessages.sawSince(mark, RAILING_SEARCHED), Math.min(SEARCH_MS, remaining()))) {
             await driveUntil(rolled, ['Try to replace the railing.'], log, Math.min(20_000, remaining()));
         }

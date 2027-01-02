@@ -1,4 +1,4 @@
-import { afterEach, expect, spyOn, test } from 'bun:test';
+import { afterEach, expect, mock, spyOn, test } from 'bun:test';
 import { Equipment } from '#/bot/api/equipment/Equipment.js';
 import { Loadouts } from '#/bot/api/loadout/loadoutStore.js';
 import { SettingsBag } from '#/bot/runtime/Settings.js';
@@ -6,6 +6,7 @@ import { doseOf, lowestDose, missingGear, resolveGear, supplySlotProblem, swarmN
 import { Npcs } from '#/bot/api/npcs/Npcs.js';
 
 afterEach(() => {
+    mock.restore();
     Loadouts.save([]);
 });
 

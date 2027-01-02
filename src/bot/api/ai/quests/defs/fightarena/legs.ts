@@ -12,6 +12,7 @@ import { Traversal } from '../../../../walking/Traversal.js';
 import { ChatDialog } from '../../../../ui/dialogue/ChatDialog.js';
 import { ITEMS_BY_ID } from '../../../../../data/itemIndex.js';
 import type Tile from '../../../../../geometry/Tile.js';
+import { eatForSlot } from '../../exec/eatForSlot.js';
 import { driveDialog } from '../../exec/primitives.js';
 import { findSceneTarget } from '../../exec/prompts.js';
 import { FA_LOC, FA_OBJ, FA_TILE, pocketOf, type FaPocket } from './areas.js';
@@ -96,6 +97,18 @@ export async function wearKhazard(log: (m: string) => void): Promise<boolean> {
         ok = (await equipById(id, log)) && ok;
     }
     return ok;
+}
+
+// Why: the coins that went read as progress, so the watchdog lets the bot order again until the purse is empty.
+
+/** Eats one meal when the pack has no slot for the brew. */
+export async function roomForBrew(log: (m: string) => void): Promise<boolean> {
+    if (Inventory.free() > 0 || held(FA_OBJ.BREW)) {
+        return true;
+    }
+    if (await eatForSlot()) return true;
+    log('the pack is full and the Khali brew would land on the floor');
+    return false;
 }
 
 /** Refusals are silent, `Equipment.equip` returns a bare false, so a re-picked item burns the run. */

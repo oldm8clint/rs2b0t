@@ -114,10 +114,17 @@ describe('Scorpion Catcher anti-dragon shield', () => {
         expect(taverleyShield(stocked(READY), notDone)).toBeNull();
     });
 
-    test('a full pack does not send for one', () => {
+    test('a full pack makes room for a banked shield or the Duke without banking the cage or keys', () => {
         const full = stocked(READY);
+        full.invIds = new Map([[CAGE_ID.B, 1], [SC_ID.DUSTY_KEY, 1], [SC_ID.JAIL_KEY, 1]]);
         full.freeSlots = 0;
-        expect(taverleyShield(full, done)).toBeNull();
+        expect(taverleyShield(full, notDone)).toBeNull();
+        const room = { kind: 'deposit', room: 1, keep: expect.arrayContaining(['Scorpion cage', 'Dusty key', 'Jail key']) };
+        expect(decide(full, done)).toMatchObject(room);
+        full.bankIds = new Map([[SC_ID.DRAGON_SHIELD, 2]]);
+        expect(decide(full, notDone)).toMatchObject(room);
+        full.freeSlots = 1;
+        expect(decide(full, notDone)).toEqual({ kind: 'withdraw', items: [{ name: SC_ITEM.DRAGON_SHIELD, qty: 1, id: SC_ID.DRAGON_SHIELD }] });
     });
 
     test('a banked one is drawn, a held one worn, a worn one left alone', () => {

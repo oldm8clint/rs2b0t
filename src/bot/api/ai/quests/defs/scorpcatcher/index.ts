@@ -3,13 +3,13 @@ import { customStep, journalStep, talkTo, waitStep } from '../../engine/questSte
 import { Quests } from '../../../../ui/questlog/Quests.js';
 import { Skills } from '../../../../skills/Skills.js';
 import { questRecord } from '../../data/quests.js';
-import { QUEST_FOOD_ITEMS, questFoodNames } from '../../food.js';
-import { TAVERLEY_FOODS, taverleySupplies, taverleyShield } from './supplies.js';
+import { questFoodNames } from '../../food.js';
+import { makeRoom, SC_TOOLS, TAVERLEY_FOODS, taverleySupplies, taverleyShield } from './supplies.js';
 import type { QuestModule, QuestSnapshot, QuestStep } from '../../engine/types.js';
 import { BARCRAWL_CARD, BARCRAWL_GP } from '../../barcrawl/BarcrawlLogic.js';
 import { AFTER_HORROR_KEEP } from '../fightarena/index.js';
 import {
-    ANTIPOISON_DOSES, ANTIPOISON_GP, CAGE_ID, CAGE_NAME, EVERY_CAGE, EVERY_SCORPION, SC_ID, SC_ITEM,
+    ANTIPOISON_GP, CAGE_ID, CAGE_NAME, EVERY_CAGE, EVERY_SCORPION, SC_ID, SC_ITEM,
     SC_STAGE, SC_TILE, SCORPION_LABEL, THORMAC, caughtIn
 } from './areas.js';
 import { readScorpionProgress } from './journal.js';
@@ -32,13 +32,7 @@ function firstCage(counts: ReadonlyMap<number, number> | undefined): number | un
 /** Thormac for a cage, with a slot freed at the bank first when the pack is full. */
 function askForCage(snap: QuestSnapshot): QuestStep {
     if ((snap.freeSlots ?? 28) > 0) return talkTo(THORMAC);
-    return {
-        kind: 'deposit',
-        keep: [...(scorpcatcher.tools ?? []), 'coins', ...questFoodNames(TAVERLEY_FOODS)],
-        room: 1,
-        roomKeep: { foods: QUEST_FOOD_ITEMS.map(item => item.id) },
-        reason: "room for Thormac's cage"
-    };
+    return makeRoom("room for Thormac's cage");
 }
 
 // Why: Thormac replaces a cage only when none exists in inventory or bank, so withdraw banked cages first.
@@ -119,7 +113,7 @@ export const scorpcatcher: QuestModule = {
     food: FOOD_FLOAT,
     // Why: the 10-bar barcrawl is the only way past the outpost gate and the Karamja antipoison is 2 ferry fares on top, both from the engine's coin float.
     coinFloat: Math.max(1000, BARCRAWL_GP * 2 + ANTIPOISON_GP),
-    tools: [CAGE_NAME, SC_ITEM.DUSTY_KEY, SC_ITEM.JAIL_KEY, SC_ITEM.DRAGON_SHIELD, BARCRAWL_CARD, ...ANTIPOISON_DOSES],
+    tools: SC_TOOLS,
     fullBankKeep: AFTER_HORROR_KEEP,
     sustain: { foods: TAVERLEY_FOODS, eatBelowHp: 0.6 },
     readProgress: readScorpionProgress,

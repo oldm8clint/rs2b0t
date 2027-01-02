@@ -3,7 +3,9 @@ import { foodHealAmount } from '../../../../combat/food.js';
 import { talkTo, waitStep } from '../../engine/questSteps.js';
 import type { QuestSnapshot, QuestStep } from '../../engine/types.js';
 import { bankedId, heldId, wornId } from '../../engine/snapshotItems.js';
-import { ANTIPOISON_DOSES, ANTIPOISON_GP, ANTIPOISON_SHOP, DUKE_SHIELD, SC_ID, SC_ITEM } from './areas.js';
+import { BARCRAWL_CARD } from '../../barcrawl/BarcrawlLogic.js';
+import { QUEST_FOOD_ITEMS, questFoodNames } from '../../food.js';
+import { CAGE_NAME, ANTIPOISON_DOSES, ANTIPOISON_GP, ANTIPOISON_SHOP, DUKE_SHIELD, SC_ID, SC_ITEM } from './areas.js';
 
 /** Hitpoints of food the pack must hold before the Taverley leg, 5 sharks' worth. */
 export const TAVERLEY_FOOD_HP = 100;
@@ -40,10 +42,17 @@ function foodDraw(snap: QuestSnapshot, foods: readonly string[], short: number):
 }
 
 // Why: the leg crosses the Black Demons' hall, 8 `poisonspider` (poison severity 27) and the blue dragon corridor with no teleport out; an account that went in with a lobster and no cure died of the poison on the way home.
-// Why: checked above ground only, where the bank is a walk; a run restarted underground carries on as before.
+export const SC_TOOLS = [CAGE_NAME, SC_ITEM.DUSTY_KEY, SC_ITEM.JAIL_KEY, SC_ITEM.DRAGON_SHIELD, BARCRAWL_CARD, ...ANTIPOISON_DOSES];
 
-// Why: a blue dragon's breath hits 30 to 50 in the corridor and 5 through the shield.
-// Why: an account that owns none and hasn't done Dragon Slayer can't get one, and a full pack would drop the Duke's on his floor, so both run the leg as before.
+export function makeRoom(reason: string): QuestStep {
+    return {
+        kind: 'deposit',
+        keep: [...SC_TOOLS, 'coins', ...questFoodNames(TAVERLEY_FOODS)],
+        room: 1,
+        roomKeep: { foods: QUEST_FOOD_ITEMS.map(item => item.id) },
+        reason
+    };
+}
 
 /** The anti-dragon shield worn before the Taverley leg: from the pack, the bank, or the Duke once Dragon Slayer is done. */
 export function taverleyShield(snap: QuestSnapshot, dragonSlayerDone: () => boolean): QuestStep | null {
@@ -56,10 +65,13 @@ export function taverleyShield(snap: QuestSnapshot, dragonSlayerDone: () => bool
     if (snap.bankKnown !== true) {
         return { kind: 'scanBank' };
     }
-    if (bankedId(snap, SC_ID.DRAGON_SHIELD) > 0) {
+    const banked = bankedId(snap, SC_ID.DRAGON_SHIELD) > 0;
+    if (!banked && !dragonSlayerDone()) return null;
+    if (snap.freeSlots === 0) return makeRoom('room for the dragonfire shield');
+    if (banked) {
         return { kind: 'withdraw', items: [{ name: SC_ITEM.DRAGON_SHIELD, qty: 1, id: SC_ID.DRAGON_SHIELD }] };
     }
-    return snap.freeSlots !== 0 && dragonSlayerDone() ? talkTo(DUKE_SHIELD) : null;
+    return talkTo(DUKE_SHIELD);
 }
 
 /**

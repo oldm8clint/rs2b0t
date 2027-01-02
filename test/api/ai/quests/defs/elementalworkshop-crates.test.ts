@@ -98,8 +98,9 @@ test('a pack with one free slot takes both the needle and the leather', async ()
 
 test('a find that fell to the floor is taken once there is room', async () => {
     const world: { pack: number[]; floor: number[] } = workshop({ free: 2, undroppable: true, onFloor: () => world.pack.splice(0, 1) });
+    world.floor.push(EW_ITEM.STONE_BOWL.id, EW_ITEM.NEEDLE.id);
     expect(await searchCratesFor(WANT, () => {})).toBe(true);
-    expect(world.floor).toEqual([]);
+    expect(world.floor).toEqual([EW_ITEM.STONE_BOWL.id, EW_ITEM.NEEDLE.id]);
     expect(world.pack).toContain(EW_ITEM.LEATHER.id);
 });
 

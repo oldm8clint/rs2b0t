@@ -386,9 +386,8 @@ async function makeRoomForCrate(log: (m: string) => void): Promise<boolean> {
 }
 
 /** Pick up a find that a full pack let fall to the floor. */
-async function takeFallenSupply(log: (m: string) => void): Promise<void> {
-    const supplies: number[] = [EW_ITEM.STONE_BOWL.id, EW_ITEM.LEATHER.id, EW_ITEM.NEEDLE.id];
-    const fallen = GroundItems.query().where(g => supplies.includes(g.id)).within(2).nearest();
+async function takeFallenSupply(needed: Set<number>, log: (m: string) => void): Promise<void> {
+    const fallen = GroundItems.query().where(g => needed.has(g.id)).within(2).nearest();
     if (!fallen) {
         return;
     }
@@ -449,7 +448,11 @@ export async function searchCratesFor(
             3_000
         );
         if (!gained && GameMessages.sawSince(mark, CRATE_FOUND)) {
-            await takeFallenSupply(log);
+            const needed = new Set<number>();
+            if (needBowl()) needed.add(EW_ITEM.STONE_BOWL.id);
+            if (needLeather()) needed.add(EW_ITEM.LEATHER.id);
+            if (needNeedle()) needed.add(EW_ITEM.NEEDLE.id);
+            await takeFallenSupply(needed, log);
         }
     }
 

@@ -14,14 +14,14 @@ import { isUnderground, talkThrough, walkWithHops } from '../../exec/primitives.
 import { driveUntil, findSceneTarget } from '../../exec/prompts.js';
 import { CANNON_PARTS, CAVE_HOPS, DWARF_CHILD, MC_LOC, MC_OBJ, MC_TILE, RAILINGS } from './areas.js';
 
-const WALK = { attempts: 3, timeoutMs: 180_000 } as const;
+const WALK_MS = 180_000;
 
-export async function walkTo(tile: Tile, radius: number, log: (m: string) => void): Promise<boolean> {
+export async function walkTo(tile: Tile, radius: number, log: (m: string) => void, timeoutMs = WALK_MS): Promise<boolean> {
     const here = Game.tile();
     if (here && here.level === tile.level && tile.distanceTo(here) <= radius) {
         return true;
     }
-    return Traversal.walkResilient(tile, { ...WALK, radius, log });
+    return Traversal.walkResilient(tile, { attempts: 3, timeoutMs, radius, log });
 }
 
 // Why: the content sets a `%mcannonmulti` bit and leaves the loc alone, so nothing in the scene tells a fixed railing from a broken one; the message is the only oracle.
@@ -44,40 +44,43 @@ function tooHurt(): boolean {
     return Skills.effective('hitpoints') <= Math.min(3, Math.floor(Skills.level('hitpoints') / 10));
 }
 
-// Why: at Crafting 1 three rolls in four fail, so a limit on failed rolls left a railing broken in one go of five and the round began again; only an Inspect nothing answers counts.
+const ROUND_MS = 300_000;
 
-/** Repair one railing; true when it is fixed or was already. */
-export async function fixOne(entry: { id: number; at: Tile }, log: (m: string) => void): Promise<boolean> {
-    if (!(await walkTo(entry.at, 2, log))) {
+export async function fixOne(entry: { id: number; at: Tile }, log: (m: string) => void, deadline = performance.now() + ROUND_MS): Promise<boolean> {
+    const remaining = () => deadline - performance.now();
+    if (remaining() <= 0 || !(await walkTo(entry.at, 2, log, Math.min(WALK_MS, remaining())))) {
         return false;
     }
     let silent = 0;
-    while (silent < SILENT_TRIES && !EventSignal.pending()) {
+    while (silent < SILENT_TRIES && remaining() > 0 && !EventSignal.pending()) {
         // Why: each failed roll cuts and nothing else in this loop eats, so an account of few hitpoints could bleed out at one railing.
         await Sustain.run();
+        if (remaining() <= 0 || EventSignal.pending()) return false;
         if (tooHurt()) {
             log('too hurt for another failed roll at the railings, and nothing left to eat: resting');
-            if (!(await Execution.delayUntil(() => !tooHurt() || EventSignal.pending(), REST_MS)) || EventSignal.pending()) {
+            if (!(await Execution.delayUntil(() => !tooHurt() || EventSignal.pending(), Math.min(REST_MS, remaining()))) || EventSignal.pending()) {
                 return false;
             }
         }
+        if (remaining() <= 0) return false;
         const railing = await findSceneTarget(() => Locs.query().where(l => l.id === entry.id).nearest());
         if (!railing) {
             log(`no railing loc ${entry.id} at (${entry.at.x},${entry.at.z})`);
             return false;
         }
         const mark = GameMessages.mark();
-        if (!(await railing.interact('Inspect'))) {
+        if (remaining() <= 0 || EventSignal.pending() || !(await railing.interact('Inspect'))) {
             return false;
         }
         const rolled = (): boolean => GameMessages.sawSince(mark, RAILING_DONE) || GameMessages.sawSince(mark, RAILING_FAILED);
         // Why: a click the server dropped says nothing at all, so it is made again after a moment and not after the whole search's budget.
-        if (await Execution.delayUntil(() => rolled() || GameMessages.sawSince(mark, RAILING_SEARCHED), SEARCH_MS)) {
-            await driveUntil(rolled, ['Try to replace the railing.'], log, 20_000);
+        if (remaining() > 0 && await Execution.delayUntil(() => rolled() || GameMessages.sawSince(mark, RAILING_SEARCHED), Math.min(SEARCH_MS, remaining()))) {
+            await driveUntil(rolled, ['Try to replace the railing.'], log, Math.min(20_000, remaining()));
         }
         if (GameMessages.sawSince(mark, RAILING_DONE)) {
             return true;
         }
+        if (remaining() < 600) return false;
         silent = rolled() ? 0 : silent + 1;
         await Execution.delayTicks(1);
     }
@@ -89,9 +92,10 @@ export async function fixOne(entry: { id: number; at: Tile }, log: (m: string) =
  * @see Server content railings.rs2
  */
 export async function fixRailings(log: (m: string) => void): Promise<boolean> {
+    const deadline = performance.now() + ROUND_MS;
     for (const entry of RAILINGS) {
-        if (!(await fixOne(entry, log))) {
-            if (tooHurt() || EventSignal.pending()) {
+        if (!(await fixOne(entry, log, deadline))) {
+            if (tooHurt() || EventSignal.pending() || performance.now() + 600 >= deadline) {
                 return false;
             }
             log(`railing ${entry.id} did not take — moving on and letting the journal decide`);

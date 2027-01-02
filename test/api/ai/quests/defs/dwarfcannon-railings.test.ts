@@ -104,3 +104,19 @@ test('the round stops when the next failed roll would kill and no hitpoint comes
     expect(hitpoints).toBe(1);
     expect(inspects).toBe(9);
 });
+
+test('repeated failures and slow recovery return control to the journal within five minutes', async () => {
+    answers = failures(50);
+    restores.push(stubProps(Execution, {
+        delayUntil: async (check, ms = 0) => {
+            if (!check()) {
+                now += Math.min(120_000, ms);
+                if (ms >= 120_000) hitpoints++;
+            }
+            return check();
+        }
+    }));
+    expect(await fixRailings(() => {})).toBe(false);
+    expect(inspects).toBeGreaterThan(10);
+    expect(now).toBeLessThanOrEqual(300_000);
+});

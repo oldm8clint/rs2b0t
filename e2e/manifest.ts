@@ -3,6 +3,42 @@ import type { Case } from './manifestTypes.js';
 /** Every case the e2e suite can run. The runner iterates this; nothing globs the directory. */
 export const CASES: readonly Case[] = [
     {
+        id: 'boneburier-bank-live',
+        harness: 'boneburier-bank-live.ts',
+        covers: { scripts: ['BoneBurier'] },
+        status: 'vetted',
+        provenAt: 'f6700b76',
+        budgetMin: 5,
+        note: 'Varrock West stocked with 3000 dragon bones: default settings (instant bank leg) proved 103 buried in 150 s (41.1 bones/min, 177k Prayer XP/hr, 4/4 instant trips); FAST_BANK=0 runs the confirmed route for a baseline.'
+    },
+    {
+        id: 'gemcutter-bank-live',
+        harness: 'gemcutter-bank-live.ts',
+        covers: { scripts: ['GemCutter'] },
+        status: 'vetted',
+        provenAt: 'b6d08709',
+        budgetMin: 5,
+        note: 'Varrock West stocked with 1500 uncut sapphires and a chisel: default settings (instant bank leg, three-check empty confirmation) proved 496 cut in 90 s (330.5/min, 19/19 instant trips) against 361 (238.5/min) with FAST_BANK=0.'
+    },
+    {
+        id: 'magic-axe-hut-live',
+        harness: 'magic-axe-hut-live.ts',
+        covers: { scripts: ['MagicAxeHut'] },
+        status: 'vetted',
+        provenAt: '43319ed2',
+        budgetMin: 20,
+        note: 'East Ardougne start with only a rune scimitar equipped and lobsters, super potions, prayer potions and a lockpick banked: provisions with the default 5 super potions, takes the Deserted Keep lever, picks the hut door and reports combat XP. Proven: 1139 combat XP in 3 min and a 2 min default-settings pass fighting at (3191,3958).'
+    },
+    {
+        id: 'cannon-ranger-live',
+        harness: 'cannon-ranger-live.ts',
+        covers: { scripts: ['CannonRanger'] },
+        status: 'vetted',
+        provenAt: 'a5a4933d',
+        budgetMin: 12,
+        note: 'Ardougne West start with the Dwarf cannon set, 6000 cannonballs, magic shortbow and rune arrows banked: default settings (5000-ball and 5000-arrow trip targets) place the cannon on the south tile 2528,3371, keep it loaded and prove ranged XP, ball consumption and firing from the balls each top-up takes. Proven: 3 min run gave rangedXp=2916, balls 6000 to 4915, 21 shot logs and firing confirmed.'
+    },
+    {
         id: 'shades-of-mortton-expedition',
         harness: 'shades-of-mortton-live.ts',
         covers: { scripts: ['ShadesOfMortton'] },
@@ -1210,6 +1246,15 @@ export const CASES: readonly Case[] = [
         status: 'documented',
         budgetMin: 90,
         documentedIn: 'docs/reference/quest-harness-recipes-6.md'
+    },
+    {
+        id: 'chicken-killer-locations-live',
+        harness: 'chicken-killer-locations-live.ts',
+        covers: { scripts: ['ChickenKiller'] },
+        status: 'vetted',
+        provenAt: 'fe227ce7',
+        budgetMin: 8,
+        note: 'teleports to every MonsterMap chicken anchor and requires a Chicken in the 12-tile leash, then runs ChickenKiller with the default bones|feather loot at Lumbridge East Farm and proves a feather is looted and bones are buried. Proven: all 18 anchors showed their full 75 spawns in leash; Auto picked Lumbridge East Farm, looted Feather x15 and Bones, buried the bones.'
     },
     {
         id: 'hosted-proof-test',

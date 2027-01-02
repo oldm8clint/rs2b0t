@@ -93,11 +93,23 @@ test('the refusals of the quest scripts are told from other lines about rooms an
         expect(wantsRoom(line), line).toBe(true);
     }
     for (const line of [
+        'You have free space.',
+        'You have some inventory space.',
+        'You have enough room to carry this.',
         'Have you managed to open the equipment room?',
         'No, I only have space for one.',
         'I am the beginning of eternity and the end of time and|space.',
         'You should be able to carry them one at a time.'
     ]) {
         expect(wantsRoom(line), line).toBe(false);
+    }
+});
+
+test('a successful handoff with one free slot leaves food alone', async () => {
+    for (const talk of [talkThrough, talkStrict]) {
+        pack = [...Array<string>(PACK_SLOTS - 2).fill('Rope'), 'Lobster'];
+        pages = ['You have enough room to carry this.'];
+        expect(await talk('Thormac', [], () => {})).toBe(true);
+        expect(eaten).toEqual([]);
     }
 });

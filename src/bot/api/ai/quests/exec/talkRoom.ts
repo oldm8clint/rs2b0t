@@ -6,10 +6,10 @@ import { QuestFood } from '../food.js';
 
 // Why: Thormac, King Narnode, Lord Iorwerth, the smith of Death Plateau and a dozen others check `inv_freespace` and end the talk instead of giving, so the same talk with the same pack ends the same way every time.
 const NO_ROOM_LINE = new RegExp([
-    '(free|clear|make yourself) (up )?(some |a little )?(inventory )?space',
-    'have some (inventory )?space',
-    "(don't|haven't) (seem to )?(have|got) (enough |any )?(space|room)",
-    '(got the|have|have enough) room (to|on|in your inv)',
+    '(free up|clear|make yourself|free) (some |a little )(inventory )?space',
+    'come back .*when you have some (inventory )?space',
+    "(don't|haven't) (seem to )?(have|got) (enough |any |the )?(space|room)",
+    "doesn't look like you (got|have) (the |enough )?room",
     "can't carry any ?more",
     'inventory is too full'
 ].join('|'));
@@ -19,7 +19,7 @@ const MOST_ASKED = 4;
 
 /** True when an NPC, or the player to the NPC, says that the pack has no room for what is handed over. */
 export function wantsRoom(line: string): boolean {
-    return NO_ROOM_LINE.test(line.replace(/@\w{3}@/g, '').replace(/[|\s]+/g, ' ').toLowerCase());
+    return NO_ROOM_LINE.test(line.replace(/’/g, "'").replace(/@\w{3}@/g, '').replace(/[|\s]+/g, ' ').toLowerCase());
 }
 
 /** Eats one of the quests' food after a talk that ended for want of room, so the next talk is given the item. */

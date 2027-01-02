@@ -266,7 +266,7 @@ export async function talkThrough(npcName: string, prefer: string[], log: (m: st
     }
     const said: string[] = [];
     const ended = await driveDialog(prefer, log, gapMs, text => said.push(text));
-    await eatAfterRefusal(said, npcName, log);
+    if (ended) await eatAfterRefusal(said, npcName, log);
     return ended;
 }
 
@@ -326,6 +326,7 @@ export async function talkChoosingBy(
         }
         await Execution.delayTicks(1);
     }
-    await eatAfterRefusal(said, npcName, log);
-    return !ChatDialog.isOpen();
+    const ended = !ChatDialog.isOpen();
+    if (ended) await eatAfterRefusal(said, npcName, log);
+    return ended;
 }

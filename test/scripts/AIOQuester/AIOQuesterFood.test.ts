@@ -1,6 +1,7 @@
 import { Game } from '#/bot/api/game/Game.js';
 import { reader, type WorldTile } from '#/bot/adapter/ClientAdapter.js';
 import { Traversal } from '#/bot/api/walking/Traversal.js';
+import { WalkExecutor } from '#/bot/event/webwalk/WalkExecutor.js';
 import { Navigator } from '#/bot/event/webwalk/Navigator.js';
 import { Input } from '#/bot/input/Input.js';
 import { Sustain } from '#/bot/api/sustain/Sustain.js';
@@ -339,6 +340,7 @@ async function replayTrollFight(start: {
             setAutoRetaliate: on => { retaliate = on; return true; }
         }),
         stubProps(Skills, { level: skill => skill === 'hitpoints' ? maxHp : 1, effective: skill => skill === 'hitpoints' ? hp : 1 }),
+        stubProps(WalkExecutor, { lastOutcome: null }),
         stubProps(EventSignal, { pending: () => tick >= end || hp === 0 }),
         stubProps(Input, { interactNpc: () => true, heldOp: () => { eating = true; return true; } }),
         stubProps(Sustain, { hook: () => bot.eatOnce() }),

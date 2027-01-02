@@ -98,9 +98,17 @@ function ready(options: SnapshotOptions = {}): QuestSnapshot {
     });
 }
 
+let restoreFood: () => void;
+let restoreLoadout: () => void;
+
 beforeEach(() => {
-    QuestFood.name = 'Lobster';
-    QuestLoadout.current = { name: 'quest', worn: { righthand: WEAPON }, carry: [{ item: 'Lobster', qty: 16 }] };
+    restoreFood = stubProps(QuestFood, { name: 'Lobster' });
+    restoreLoadout = stubProps(QuestLoadout, { current: { name: 'quest', worn: { righthand: WEAPON }, carry: [{ item: 'Lobster', qty: 16 }] } });
+});
+
+afterEach(() => {
+    restoreLoadout();
+    restoreFood();
 });
 
 describe('Troll Stronghold journal stage parsing', () => {

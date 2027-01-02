@@ -1,8 +1,11 @@
 // docs/QUESTS.md
 import { foodHealAmount } from '../../../../combat/food.js';
-import { waitStep } from '../../engine/questSteps.js';
+import { talkTo, waitStep } from '../../engine/questSteps.js';
 import type { QuestSnapshot, QuestStep } from '../../engine/types.js';
-import { ANTIPOISON_DOSES, ANTIPOISON_GP, ANTIPOISON_SHOP, SC_ITEM } from './areas.js';
+import { bankedId, heldId, wornId } from '../../engine/snapshotItems.js';
+import { BARCRAWL_CARD } from '../../barcrawl/BarcrawlLogic.js';
+import { QUEST_FOOD_ITEMS, questFoodNames } from '../../food.js';
+import { CAGE_NAME, ANTIPOISON_DOSES, ANTIPOISON_GP, ANTIPOISON_SHOP, DUKE_SHIELD, SC_ID, SC_ITEM } from './areas.js';
 
 /** Hitpoints of food the pack must hold before the Taverley leg, 5 sharks' worth. */
 export const TAVERLEY_FOOD_HP = 100;
@@ -39,7 +42,37 @@ function foodDraw(snap: QuestSnapshot, foods: readonly string[], short: number):
 }
 
 // Why: the leg crosses the Black Demons' hall, 8 `poisonspider` (poison severity 27) and the blue dragon corridor with no teleport out; an account that went in with a lobster and no cure died of the poison on the way home.
-// Why: checked above ground only, where the bank is a walk; a run restarted underground carries on as before.
+export const SC_TOOLS = [CAGE_NAME, SC_ITEM.DUSTY_KEY, SC_ITEM.JAIL_KEY, SC_ITEM.DRAGON_SHIELD, BARCRAWL_CARD, ...ANTIPOISON_DOSES];
+
+export function makeRoom(reason: string): QuestStep {
+    return {
+        kind: 'deposit',
+        keep: [...SC_TOOLS, 'coins', ...questFoodNames(TAVERLEY_FOODS)],
+        room: 1,
+        roomKeep: { foods: QUEST_FOOD_ITEMS.map(item => item.id) },
+        reason
+    };
+}
+
+/** The anti-dragon shield worn before the Taverley leg: from the pack, the bank, or the Duke once Dragon Slayer is done. */
+export function taverleyShield(snap: QuestSnapshot, dragonSlayerDone: () => boolean): QuestStep | null {
+    if ((snap.tile?.z ?? 0) >= UNDERGROUND_Z || wornId(snap, SC_ID.DRAGON_SHIELD)) {
+        return null;
+    }
+    if (heldId(snap, SC_ID.DRAGON_SHIELD) > 0) {
+        return { kind: 'equip', item: SC_ITEM.DRAGON_SHIELD };
+    }
+    if (snap.bankKnown !== true) {
+        return { kind: 'scanBank' };
+    }
+    const banked = bankedId(snap, SC_ID.DRAGON_SHIELD) > 0;
+    if (!banked && !dragonSlayerDone()) return null;
+    if (snap.freeSlots === 0) return makeRoom('room for the dragonfire shield');
+    if (banked) {
+        return { kind: 'withdraw', items: [{ name: SC_ITEM.DRAGON_SHIELD, qty: 1, id: SC_ID.DRAGON_SHIELD }] };
+    }
+    return talkTo(DUKE_SHIELD);
+}
 
 /**
  * What the pack still needs before the Taverley leg: the food floor from the bank, then an antipoison dose from the bank, else from the Karamja store.

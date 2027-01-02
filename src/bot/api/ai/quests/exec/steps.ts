@@ -24,8 +24,10 @@ import type { QuestStep } from '../engine/types.js';
 import { gotoNpc, talkThrough, type LadderHop } from './primitives.js';
 import { buyPurseTopUp } from '../engine/provisioning.js';
 import { NO_ROOM } from '../engine/room.js';
-import { depositForRoom, drawToolsForBankSpace, roomForWithdraw } from './room.js';
+import { depositForRoom, drawToolsForBankSpace, roomForWithdraw, cacheStackable } from './room.js';
+import { eatForSlot } from './eatForSlot.js';
 import { runFightStep } from './fight.js';
+import { roomForOre } from './mineRoom.js';
 
 /** How deep into the straight-line shortlist to look before giving up. */
 const BANK_CANDIDATES = 6;
@@ -113,6 +115,14 @@ export async function executeStep(step: QuestStep, hops: LadderHop[], log: (m: s
             return talkThrough(step.stop.npc, step.stop.prefer, log, step.stop.gapMs);
         }
         case 'grabGround': {
+            // Why: the server refuses a Take into a full pack, so the walk to the spawn was made for nothing and then made again.
+            if (Inventory.isFull()) {
+                const held = Inventory.first(step.item, 'unnoted');
+                if (!(held && cacheStackable(held.id)) && !(await eatForSlot())) {
+                    log(`1 free slot needed for ${step.item}`);
+                    return false;
+                }
+            }
             // Why: arriving at the spawn isn't a take; Cook's egg logged grab success with an empty pen.
             // Why: re-query after the walk and Take if it's there, otherwise the gather is still outstanding.
             const tryTake = async (waitTicks = 0): Promise<boolean> => {
@@ -334,6 +344,9 @@ export async function executeStep(step: QuestStep, hops: LadderHop[], log: (m: s
             const rock = Locs.query().where(l => idSet.has(l.id)).action('Mine').within(10).nearest();
             if (!rock) {
                 return ensureAt(step.anchor, 3, log);
+            }
+            if (!(await roomForOre(step.item, log))) {
+                return false;
             }
             if (!(await rock.interact('Mine'))) {
                 return false;

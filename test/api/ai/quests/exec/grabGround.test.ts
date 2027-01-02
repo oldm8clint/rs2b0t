@@ -148,20 +148,27 @@ describe('grabGround', () => {
 describe('grabGround with a full pack', () => {
     const CABBAGE = { id: 1965, name: 'Cabbage' };
     const TROUT = { id: 333, name: 'Trout' };
-    const chosen = QuestFood.name;
+    let chosen: string | null;
+    let reject: boolean;
+    const cake = [{ id: 1891, name: 'Cake' }, { id: 1893, name: '2/3 cake' }, { id: 1895, name: 'Slice of cake' }];
     let pack: { id: number; name: string }[];
     let eaten: string[];
     let restore: () => void;
 
     beforeEach(() => {
+        chosen = QuestFood.name;
         QuestFood.name = 'Trout';
+        reject = false;
         eaten = [];
         pack = Array.from({ length: 28 }, () => CABBAGE);
         const items = (): InvItem[] => pack.map((item, slot) => {
             const carried = new InvItem({ ...item, count: 1, slot, comId: 0, ops: ['Eat'] });
             carried.interact = async (action: string): Promise<boolean> => {
                 eaten.push(`${action} ${item.name}`);
-                pack.splice(slot, 1);
+                if (reject) return false;
+                const next = cake.includes(item) && cake[cake.indexOf(item) + 1];
+                if (next) pack[slot] = next;
+                else pack.splice(slot, 1);
                 return true;
             };
             return carried;
@@ -192,5 +199,21 @@ describe('grabGround with a full pack', () => {
         expect(eaten).toEqual([]);
         expect(walks).toBe(0);
         expect(log.join()).toContain('1 free slot needed for Egg');
+    });
+
+    test('finishes a cake before setting out', async () => {
+        QuestFood.name = 'Cake';
+        pack[20] = cake[0]!;
+        await grab();
+        expect(eaten).toEqual(['Eat Cake', 'Eat 2/3 cake', 'Eat Slice of cake']);
+        expect(walks).toBe(1);
+    });
+
+    test('a rejected Eat does not start the walk', async () => {
+        pack[20] = TROUT;
+        reject = true;
+        expect(await grab()).toBe(false);
+        expect(eaten).toEqual(['Eat Trout']);
+        expect(walks).toBe(0);
     });
 });

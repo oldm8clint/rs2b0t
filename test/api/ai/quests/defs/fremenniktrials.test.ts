@@ -185,6 +185,16 @@ describe("one trip to Seers' Village for the keg and the wheel", () => {
         expect(customName(decide(snap({ flags: both, invIds: spun, inv: ['Tinderbox'], coins: 1000 })))).toBe("buy a beer at the Forester's Arms");
     });
 
+    test('the optional shark leaves room for the beer, workman and second keg', () => {
+        const invIds = [FT_ID.UNSTRUNG_LYRE, FT_ID.GOLDEN_WOOL, FT_ID.LOW_ALCOHOL_KEG];
+        for (const freeSlots of [0, 1, 2]) {
+            const pack = { flags: both, invIds, freeSlots, coins: 1000, inv: ['Tinderbox'] };
+            const normal = decide(snap(pack));
+            expect(customName(normal)).toBe("buy a beer at the Forester's Arms");
+            expect(customName(decide(snap({ ...pack, bankIds: [FT_ID.RAW_SHARK] })))).toBe(customName(normal));
+        }
+    });
+
     test('a lyre that wants something from the bank first leaves the keg first', () => {
         expect(customName(decide(snap({ flags: both, coins: 1000, bank: ['Bronze axe'] })))).toBe('buy a low alcohol keg (250gp)');
         expect(customName(decide(snap({ flags: both, invIds: [FT_ID.UNSTRUNG_LYRE], coins: 1000, freeSlots: 1 })))).toBe('buy a low alcohol keg (250gp)');

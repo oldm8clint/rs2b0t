@@ -9,7 +9,7 @@ import { merchantStep } from './merchant.js';
 import { navigatorStep } from './navigator.js';
 import { revellerStep } from './reveller.js';
 import { seerStep } from './seer.js';
-import { bankedId, fromBank, heldId } from './supplies.js';
+import { fromBank, heldId } from './supplies.js';
 import { FT_STAGE, readFremennikProgress } from './journal.js';
 import { PROTECT_MELEE_LEVEL, battlegroundStep, leaveLoftStep, warriorStep } from './warrior.js';
 
@@ -35,8 +35,8 @@ function sharedSeersTrip(snap: QuestSnapshot): QuestStep | null {
         if (heldId(snap, FT_ID.GOLDEN_FLEECE) > 0) {
             return bardStep(snap);
         }
-        const sharkBanked = heldId(snap, FT_ID.RAW_SHARK) === 0 && bankedId(snap, FT_ID.RAW_SHARK) > 0;
-        return heldId(snap, FT_ID.GOLDEN_WOOL) > 0 && sharkBanked
+        const reserve = snap.inv.has('tinderbox') ? 2 : 3;
+        return heldId(snap, FT_ID.GOLDEN_WOOL) > 0 && (snap.freeSlots ?? 0) > reserve
             ? fromBank(snap, [{ name: 'Raw shark', qty: 1, id: FT_ID.RAW_SHARK }])
             : null;
     }
